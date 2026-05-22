@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Computational Modeling of Cell Migration</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ebebfa;
+    --bg-soft: #f4f4fc;
+    --ink: #1a1a3d;
+    --accent: #47408c;
+    --accent-2: #092c87;
+    --muted: #6e6a94;
+    --line: #c8c5e0;
+    --panel: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    font-weight: 300;
+    line-height: 1.5;
+    min-height: 100vh;
+    padding: 4rem 2rem;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(71, 64, 140, 0.18) 0%, transparent 55%),
+      radial-gradient(circle at 85% 80%, rgba(9, 44, 135, 0.15) 0%, transparent 55%),
+      radial-gradient(circle at 50% 50%, rgba(71, 64, 140, 0.08) 0%, transparent 70%);
+  }
+  .container {
+    max-width: 880px;
+    margin: 0 auto;
+  }
+  .meta-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .meta-tag::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+  h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 500;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    margin-bottom: 2.5rem;
+    color: var(--ink);
+  }
+  h1 em {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-style: italic;
+  }
+  .author {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem;
+    font-style: italic;
+    font-weight: 400;
+    margin-bottom: 0.75rem;
+  }
+  .affiliations {
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 4rem;
+    max-width: 600px;
+  }
+  .affiliations span {
+    display: block;
+  }
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+  }
+  .button-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 3rem;
+  }
+  @media (max-width: 640px) {
+    .button-grid { grid-template-columns: 1fr; }
+  }
+  .sim-button {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 1.75rem 1.5rem;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    color: var(--ink);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .sim-button::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #47408c 0%, #092c87 100%);
+    transform: translateY(100%);
+    transition: transform 0.3s ease;
+    z-index: 0;
+  }
+  .sim-button:hover::before { transform: translateY(0); }
+  .sim-button:hover { color: #fff; border-color: var(--accent-2); }
+  .sim-button:hover .sim-label,
+  .sim-button:hover .sim-params { color: #fff; }
+  .sim-button.active {
+    background: linear-gradient(135deg, #47408c 0%, #092c87 100%);
+    color: #fff;
+    border-color: var(--accent-2);
+    box-shadow: 0 0 30px rgba(9, 44, 135, 0.25);
+  }
+  .sim-button.active .sim-label { color: #c8c5e0; }
+  .sim-button.active .sim-params { color: #fff; }
+  .sim-button > * { position: relative; z-index: 1; }
+  .sim-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+    transition: color 0.3s ease;
+  }
+  .sim-params {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.15rem;
+    font-style: italic;
+    line-height: 1.4;
+    transition: color 0.3s ease;
+  }
+  .video-panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 1.5rem;
+    display: none;
+    animation: fadeIn 0.4s ease;
+    box-shadow: 0 20px 60px rgba(9, 44, 135, 0.12), 0 0 0 1px rgba(71, 64, 140, 0.08);
+  }
+  .video-panel.show { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .video-panel video {
+    width: 100%;
+    display: block;
+    background: #000;
+    margin-bottom: 1rem;
+  }
+  .video-link {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: #fff;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+    padding: 0.9rem 1.4rem;
+    text-decoration: none;
+    margin-bottom: 1.25rem;
+    transition: opacity 0.2s ease;
+  }
+  .video-link:hover { opacity: 0.85; }
+  .video-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+  .param {
+    color: var(--ink);
+  }
+  .param-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent-2);
+    margin-bottom: 0.3rem;
+  }
+  .param-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.05rem;
+    font-style: italic;
+  }
+  .fallback {
+    color: var(--muted);
+    font-size: 0.8rem;
+    margin-top: 0.75rem;
+    font-style: italic;
+  }
+  .fallback a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Computational Modeling of <em>Cell Migration</em> in a Viscous Fluid using Unfitted Finite Element Methods</h1>
+
+  <div class="author">Martina Gatti</div>
+  <div class="affiliations">
+    <span>CBI, CNRS, Université de Toulouse, France</span>
+    <span>Departament de Mecànica de Fluids, UPC, Barcelona, Spain</span>
+  </div>
+
+  <div class="section-label">Select simulation</div>
+  <div class="button-grid">
+    <button class="sim-button" data-video="1">
+      <div class="sim-label">Simulation</div>
+      <div class="sim-params">A<sub>m</sub> = 20 &nbsp;·&nbsp; μ<sub>cort</sub> = 10⁵ Pa·s</div>
+    </button>
+    <button class="sim-button" data-video="2">
+      <div class="sim-label">Simulation</div>
+      <div class="sim-params">A<sub>m</sub> = 5 &nbsp;·&nbsp; μ<sub>cort</sub> = 10⁴ Pa·s</div>
+    </button>
+  </div>
+
+  <div class="video-panel" id="panel-1">
+    <video controls preload="metadata" src="Am20.0_mus10e5.mp4"></video>
+    <a class="video-link" href="Am20.0_mus10e5.mp4" download>Download video ↓</a>
+    <div class="video-meta">
+      <div class="param">
+        <div class="param-name">Myosin amplitude</div>
+        <div class="param-value">A<sub>m</sub> = 20</div>
+      </div>
+      <div class="param">
+        <div class="param-name">Cortical viscosity</div>
+        <div class="param-value">μ<sub>cort</sub> = 10⁵ Pa·s</div>
+      </div>
+      <div class="param">
+        <div class="param-name">Cytoplasm viscosity</div>
+        <div class="param-value">μ<sub>cyto</sub> = 0.1 Pa·s</div>
+      </div>
+      <div class="param">
+        <div class="param-name">External viscosity</div>
+        <div class="param-value">μ<sub>ext</sub> = 0.01 Pa·s</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="video-panel" id="panel-2">
+    <video controls preload="metadata" src="Am5.0_mus10e4.mp4"></video>
+    <a class="video-link" href="Am5.0_mus10e4.mp4" download>Download video ↓</a>
+    <div class="video-meta">
+      <div class="param">
+        <div class="param-name">Myosin amplitude</div>
+        <div class="param-value">A<sub>m</sub> = 5</div>
+      </div>
+      <div class="param">
+        <div class="param-name">Cortical viscosity</div>
+        <div class="param-value">μ<sub>cort</sub> = 10⁴ Pa·s</div>
+      </div>
+      <div class="param">
+        <div class="param-name">Cytoplasm viscosity</div>
+        <div class="param-value">μ<sub>cyto</sub> = 0.1 Pa·s</div>
+      </div>
+      <div class="param">
+        <div class="param-name">External viscosity</div>
+        <div class="param-value">μ<sub>ext</sub> = 0.01 Pa·s</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const buttons = document.querySelectorAll('.sim-button');
+  const panels = document.querySelectorAll('.video-panel');
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.video;
+      buttons.forEach(b => b.classList.toggle('active', b === btn));
+      panels.forEach(p => {
+        p.classList.toggle('show', p.id === `panel-${id}`);
+      });
+    });
+  });
+</script>
+</body>
+</html>
